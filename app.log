@@ -1,0 +1,10 @@
+2026-07-07 15:20:05,669 [CRITICAL] root: Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\Admin\OneDrive\Desktop\VS_CODE\Task2\controllers\main_controller.py", line 244, in _on_worker_error
+    self.window.show_error(message)
+  File "C:\Users\Admin\OneDrive\Desktop\VS_CODE\Task2\ui\main_window.py", line 137, in show_error
+    QMessageBox.critical(self, "Error", message)
+  File "C:\Users\Admin\AppData\Local\Programs\Python\Python312\Lib\enum.py", line 720, in __call__
+    def __call__(cls, value, names=_not_given, *values, module=None, qualname=None, type=None, start=1, boundary=None):
+    
+KeyboardInterrupt

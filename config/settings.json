@@ -1,0 +1,14 @@
+{
+  "theme": "dark",
+  "window_geometry": {
+    "x": 100,
+    "y": 100,
+    "width": 1400,
+    "height": 900
+  },
+  "model": {
+    "confidence_threshold": 0.15,
+    "iou_threshold": 0.41,
+    "default_weights": "yolov8n.pt"
+  }
+}
