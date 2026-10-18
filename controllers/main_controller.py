@@ -21,9 +21,10 @@ from utils.helpers import export_detection_logs, capture_screenshot, create_outp
 
 logger = logging.getLogger(__name__)
 
-SETTINGS_FILE = "config/settings.json"
-SCREENSHOTS_DIR = "screenshots"
-OUTPUT_DIR = "output"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SETTINGS_FILE = PROJECT_ROOT / "config" / "settings.json"
+SCREENSHOTS_DIR = PROJECT_ROOT / "screenshots"
+OUTPUT_DIR = PROJECT_ROOT / "output"
 
 
 class MainController(QObject):
@@ -52,13 +53,15 @@ class MainController(QObject):
         self.window._apply_theme(theme)
         self.window.current_theme = theme
 
-        self.window.conf_slider.setValue(
-            self.settings.get("model", {}).get("confidence_threshold", 0.25))
-        self.window.iou_slider.setValue(
-            self.settings.get("model", {}).get("iou_threshold", 0.45))
-        self.state.model_path = self.settings.get("model", {}).get(
-            "default_weights", "yolo11n.pt"
-        )
+        # Initialize sliders cleanly without signal storm
+        conf_val = float(self.settings.get("model", {}).get("confidence_threshold", 0.25))
+        iou_val = float(self.settings.get("model", {}).get("iou_threshold", 0.45))
+        self.window.conf_slider.setValue(conf_val, block_signals=True)
+        self.window.iou_slider.setValue(iou_val, block_signals=True)
+
+        raw_weights = self.settings.get("model", {}).get("default_weights", "yolov8n.pt")
+        weight_path = PROJECT_ROOT / raw_weights
+        self.state.model_path = str(weight_path) if weight_path.is_file() else raw_weights
 
         # Connect signals
         self._connect_signals()
@@ -80,13 +83,23 @@ class MainController(QObject):
 
     def _load_settings(self) -> dict:
         try:
-            with open(SETTINGS_FILE, "r") as f:
-                return json.load(f)
+            if SETTINGS_FILE.is_file():
+                with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            return {}
         except Exception as e:
             logger.error(f"Failed to load settings, using defaults: {e}")
             return {}
 
     def _save_settings(self):
+        model_weight_str = self.state.model_path
+        try:
+            p = Path(model_weight_str)
+            if p.is_relative_to(PROJECT_ROOT):
+                model_weight_str = str(p.relative_to(PROJECT_ROOT))
+        except (ValueError, TypeError):
+            pass
+
         data = {
             "theme": self.window.current_theme,
             "window_geometry": {
@@ -98,12 +111,12 @@ class MainController(QObject):
             "model": {
                 "confidence_threshold": self.window.conf_slider.value(),
                 "iou_threshold": self.window.iou_slider.value(),
-                "default_weights": self.state.model_path
+                "default_weights": model_weight_str
             }
         }
         try:
-            os.makedirs("config", exist_ok=True)
-            with open(SETTINGS_FILE, "w") as f:
+            SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+            with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         except Exception as e:
             logger.error(f"Could not save settings: {e}")
@@ -184,7 +197,7 @@ class MainController(QObject):
             self.worker.stop_recording()
         else:
 
-            out_dir = create_output_dir(OUTPUT_DIR)
+            out_dir = create_output_dir(str(OUTPUT_DIR))
             default_path = os.path.join(out_dir, "recording.mp4")
             path, _ = QFileDialog.getSaveFileName(
                 self.window, "Save Recording", default_path,
@@ -202,7 +215,7 @@ class MainController(QObject):
             return
         pixmap = self.window.video_label.pixmap()
         if pixmap and not pixmap.isNull():
-            ss_dir = create_output_dir(SCREENSHOTS_DIR)
+            ss_dir = create_output_dir(str(SCREENSHOTS_DIR))
             path = capture_screenshot(pixmap, ss_dir)
             self.window.set_status(f"Screenshot saved: {path}")
         else:

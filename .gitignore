@@ -1,0 +1,34 @@
+# Python virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs
+app.log
+*.log
+
+# Application generated artifacts
+output/
+screenshots/
+*.mp4
+*.avi
+*.csv
+
+# IDE and Editor configurations
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project metadata / scratch files
+project_structure.txt
+
+# Keep tracked models and configurations
+!yolov8n.pt
+!config/settings.json

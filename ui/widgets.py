@@ -50,14 +50,27 @@ class ThresholdSlider(QWidget):
         self.valueChanged.emit(real)
 
     def _on_spin_changed(self, val: float):
-        slider_val = int(val * self.scale)
+        slider_val = int(round(val * self.scale))
         self.slider.blockSignals(True)
         self.slider.setValue(slider_val)
         self.slider.blockSignals(False)
         self.valueChanged.emit(val)
 
-    def setValue(self, val: float):
-        self.spin.setValue(val)  # triggers slider sync
+    def setValue(self, val: float, block_signals: bool = False):
+        """
+        Synchronize spinbox and slider programmatically.
+        Blocks child signals during update to prevent signal storm.
+        Emits valueChanged at most once unless block_signals is True.
+        """
+        slider_val = int(round(val * self.scale))
+        self.spin.blockSignals(True)
+        self.slider.blockSignals(True)
+        self.spin.setValue(val)
+        self.slider.setValue(slider_val)
+        self.spin.blockSignals(False)
+        self.slider.blockSignals(False)
+        if not block_signals:
+            self.valueChanged.emit(val)
 
     def value(self) -> float:
         return self.spin.value()

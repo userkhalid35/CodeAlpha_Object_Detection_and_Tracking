@@ -46,7 +46,7 @@ class InferenceWorker(QThread):
         self._cap: Optional[cv2.VideoCapture] = None
 
         # Model & Tracker
-        self.model_path = "yolo11n.pt"
+        self.model_path = "yolov8n.pt"
         self.conf_threshold = 0.25
         self.iou_threshold = 0.45
         self._tracker: Optional[ByteTrackWrapper] = None
@@ -103,7 +103,8 @@ class InferenceWorker(QThread):
             self._stop_requested = True
             # Ensure we don't get stuck in a paused wait-loop.
             self._paused = False
-        self.wait(5000)
+        if self.isRunning():
+            self.wait(5000)
 
 
     def _internal_start_recording(self):
@@ -160,9 +161,12 @@ class InferenceWorker(QThread):
             # Open video capture
             try:
                 if self._is_webcam:
-                    self._cap = cv2.VideoCapture(
-                        int(self.video_source) if str(self.video_source).isdigit() else 0
-                    )
+                    idx = int(self.video_source) if str(self.video_source).isdigit() else 0
+                    cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
+                    if not cap.isOpened():
+                        cap.release()
+                        cap = cv2.VideoCapture(idx)
+                    self._cap = cap
                 else:
                     self._cap = cv2.VideoCapture(str(self.video_source))
             except Exception as e:
@@ -280,8 +284,18 @@ class InferenceWorker(QThread):
             self.error_occurred.emit(f"Worker exception: {str(e)}")
         finally:
             # Ensure recording is stopped and capture released
-            if self._recording:
-                self._internal_stop_recording()
-            if self._cap:
-                self._cap.release()
+            try:
+                if self._recording:
+                    self._internal_stop_recording()
+                elif self._record_writer is not None:
+                    self._record_writer.release()
+                    self._record_writer = None
+            except Exception:
+                pass
+            try:
+                if self._cap is not None:
+                    self._cap.release()
+                    self._cap = None
+            except Exception:
+                pass
             self.finished.emit()

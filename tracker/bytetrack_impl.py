@@ -15,7 +15,7 @@ class ByteTrackWrapper:
     Supports any YOLO model and tracks objects frame by frame.
     """
 
-    def __init__(self, model_path: str = "yolo11n.pt",
+    def __init__(self, model_path: str = "yolov8n.pt",
                  confidence: float = 0.25,
                  iou: float = 0.45) -> None:
         """
@@ -30,11 +30,14 @@ class ByteTrackWrapper:
         # Resolve the bundled yaml path from the ultralytics package.
         import ultralytics  # local import to avoid module-level dependency surprises
         from pathlib import Path
-        pkg_base = Path(ultralytics.__file__).parent
+        import torch
+
+        pkg_base = Path(ultralytics.__file__).resolve().parent
         cfg_path = pkg_base / "cfg" / "trackers" / "bytetrack.yaml"
-        self.tracker_config = str(cfg_path) if cfg_path.exists() else "bytetrack.yaml"
+        self.tracker_config = str(cfg_path) if cfg_path.is_file() else "bytetrack.yaml"
 
-
+        # Hardware acceleration auto-detection
+        self.device = 0 if torch.cuda.is_available() else "cpu"
 
     def update(self, frame: np.ndarray,
                persist: bool = True) -> Tuple[np.ndarray, List[TrackedObject]]:
@@ -54,7 +57,7 @@ class ByteTrackWrapper:
             tracker=self.tracker_config,
             verbose=False,
             imgsz=416,
-            device="cpu"
+            device=self.device
         )
 
         annotated_frame = frame.copy()

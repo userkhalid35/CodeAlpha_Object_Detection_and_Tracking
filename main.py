@@ -6,15 +6,23 @@ import sys
 import logging
 from pathlib import Path
 
+# Safe import of torch before PySide6 on Windows to prevent DLL/C++ runtime conflicts
+try:
+    import torch
+except ImportError:
+    pass
+
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt
 
 from controllers.main_controller import MainController
 
+BASE_DIR = Path(__file__).resolve().parent
+
 
 def setup_logging():
     log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-    log_file = Path("app.log")
+    log_file = BASE_DIR / "app.log"
     logging.basicConfig(
         level=logging.INFO,
         format=log_format,
@@ -38,8 +46,6 @@ def main():
     sys.excepthook = exception_hook
 
     app = QApplication(sys.argv)
-    app.setAttribute(Qt.AA_EnableHighDpiScaling, True)
-    app.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
 
     controller = MainController(app)
     sys.exit(app.exec())

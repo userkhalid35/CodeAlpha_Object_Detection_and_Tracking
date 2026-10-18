@@ -55,4 +55,4 @@ class AppState:
     is_recording: bool = False
     confidence_threshold: float = 0.25
     iou_threshold: float = 0.45
-    model_path: str = "yolo11n.pt"
+    model_path: str = "yolov8n.pt"

@@ -25,7 +25,7 @@ def export_detection_logs(logs: List[DetectionLogEntry], filepath: str) -> None:
     """
     Writes all DetectionLogEntry items to a CSV file using standard csv module.
     """
-    os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
+    Path(filepath).resolve().parent.mkdir(parents=True, exist_ok=True)
     with open(filepath, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow([
@@ -48,12 +48,16 @@ def export_detection_logs(logs: List[DetectionLogEntry], filepath: str) -> None:
 def capture_screenshot(pixmap: QPixmap, save_dir: str) -> str:
     """
     Save a QPixmap as PNG with timestamped filename.
-    Returns the full path.
+    Returns the full path. Raises IOError if saving fails.
     """
+    save_path = Path(save_dir).resolve()
+    save_path.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     filename = f"screenshot_{timestamp}.png"
-    filepath = os.path.join(save_dir, filename)
-    pixmap.save(filepath, "PNG")
+    filepath = str(save_path / filename)
+    success = pixmap.save(filepath, "PNG")
+    if not success:
+        raise IOError(f"Failed to save screenshot to '{filepath}'. Check disk space or permissions.")
     return filepath
 
 
